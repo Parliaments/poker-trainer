@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Texas Hold'em Poker — Тренировка</title>
+    <meta name="description" content="Тренируйтесь в Техасском Холдеме с ботами разного уровня сложности">
+
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0a0e14">
+    <meta name="mobile-web-app-capable" content="yes">
+
+    <!-- iOS PWA support -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Покер">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- Splash Screen -->
+    <div id="splash-screen" class="splash-screen">
+        <div class="splash-content">
+            <div class="splash-logo">
+                <div class="splash-cards">
+                    <span class="splash-card spade">♠</span>
+                    <span class="splash-card heart">♥</span>
+                    <span class="splash-card diamond">♦</span>
+                    <span class="splash-card club">♣</span>
+                </div>
+                <h1 class="splash-title">Texas Hold'em</h1>
+                <p class="splash-subtitle">Poker Trainer</p>
+            </div>
+            <div class="splash-settings">
+                <div class="setting-group">
+                    <label for="player-name">Ваше имя</label>
+                    <input type="text" id="player-name" value="Игрок" maxlength="12">
+                </div>
+                <div class="setting-group">
+                    <label for="bot-count">Количество ботов</label>
+                    <div class="bot-count-selector">
+                        <button class="bot-btn" data-count="2">2</button>
+                        <button class="bot-btn active" data-count="3">3</button>
+                        <button class="bot-btn" data-count="4">4</button>
+                        <button class="bot-btn" data-count="5">5</button>
+                    </div>
+                </div>
+                <div class="setting-group">
+                    <label>Начальный стек</label>
+                    <div class="stack-selector">
+                        <button class="stack-btn" data-stack="500">500</button>
+                        <button class="stack-btn active" data-stack="1000">1,000</button>
+                        <button class="stack-btn" data-stack="2000">2,000</button>
+                        <button class="stack-btn" data-stack="5000">5,000</button>
+                    </div>
+                </div>
+                <div class="setting-group">
+                    <label>Блайнды</label>
+                    <div class="blind-selector">
+                        <button class="blind-btn" data-sb="5" data-bb="10">5/10</button>
+                        <button class="blind-btn active" data-sb="10" data-bb="20">10/20</button>
+                        <button class="blind-btn" data-sb="25" data-bb="50">25/50</button>
+                    </div>
+                </div>
+            </div>
+            <button id="start-game-btn" class="start-btn">
+                <span>Начать игру</span>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M5 12h14M12 5l7 7-7 7"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="game-screen hidden">
+        <!-- Top bar -->
+        <div class="top-bar">
+            <div class="top-bar-left">
+                <span class="game-logo">♠ Hold'em</span>
+                <span class="blind-info" id="blind-info">Блайнды: 10/20</span>
+            </div>
+            <div class="top-bar-right">
+                <span class="hand-counter" id="hand-counter">Рука #1</span>
+                <button id="gto-btn" class="gto-toggle-btn" title="GTO Таблица">GTO</button>
+                <button id="menu-btn" class="icon-btn" title="Меню">☰</button>
+            </div>
+        </div>
+
+        <!-- Poker Table -->
+        <div class="table-container">
+            <div class="poker-table" id="poker-table">
+                <!-- Felt pattern -->
+                <div class="table-felt"></div>
+                <div class="table-border"></div>
+
+                <!-- Pot Display -->
+                <div class="pot-display" id="pot-display">
+                    <span class="pot-label">Банк</span>
+                    <span class="pot-amount" id="pot-amount">0</span>
+                </div>
+
+                <!-- Community Cards -->
+                <div class="community-cards" id="community-cards">
+                    <div class="card-slot" id="community-0"></div>
+                    <div class="card-slot" id="community-1"></div>
+                    <div class="card-slot" id="community-2"></div>
+                    <div class="card-slot" id="community-3"></div>
+                    <div class="card-slot" id="community-4"></div>
+                </div>
+
+                <!-- Player Seats (will be dynamically positioned) -->
+                <div id="seats-container"></div>
+            </div>
+        </div>
+
+        <!-- Player Hand Area -->
+        <div class="player-hand-area" id="player-hand-area">
+            <div class="player-cards" id="player-cards"></div>
+            <div class="hand-strength" id="hand-strength"></div>
+        </div>
+
+        <!-- Action Panel -->
+        <div class="action-panel" id="action-panel" style="display:none;">
+            <div class="action-buttons">
+                <button id="btn-fold" class="action-btn fold-btn">
+                    <span class="btn-label">Фолд</span>
+                </button>
+                <button id="btn-check" class="action-btn check-btn">
+                    <span class="btn-label">Чек</span>
+                </button>
+                <button id="btn-call" class="action-btn call-btn">
+                    <span class="btn-label">Колл</span>
+                    <span class="btn-amount" id="call-amount"></span>
+                </button>
+                <button id="btn-raise" class="action-btn raise-btn">
+                    <span class="btn-label">Рейз</span>
+                    <span class="btn-amount" id="raise-amount-display"></span>
+                </button>
+                <button id="btn-allin" class="action-btn allin-btn">
+                    <span class="btn-label">All-In</span>
+                </button>
+            </div>
+            <div class="raise-slider-container" id="raise-container" style="display:none;">
+                <input type="range" id="raise-slider" class="raise-slider" min="0" max="1000" value="40">
+                <div class="raise-presets">
+                    <button class="preset-btn" data-multiplier="2">2x</button>
+                    <button class="preset-btn" data-multiplier="3">3x</button>
+                    <button class="preset-btn" data-multiplier="0.5">½ Пот</button>
+                    <button class="preset-btn" data-multiplier="1">Пот</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Message overlay -->
+        <div class="message-overlay" id="message-overlay" style="display:none;">
+            <div class="message-content" id="message-content"></div>
+        </div>
+
+        <!-- GTO Overlay -->
+        <div id="gto-overlay" class="gto-overlay"></div>
+
+        <!-- GTO Panel -->
+        <div id="gto-panel" class="gto-panel">
+            <div class="gto-panel-header">
+                <h3>📊 GTO Префлоп Чарт</h3>
+                <button id="gto-close-btn" class="gto-close-btn">✕</button>
+            </div>
+            <div class="gto-panel-body">
+                <div class="gto-position-selector" id="gto-position-selector">
+                    <button class="gto-pos-btn active" data-pos="rfi">Открытие (RFI)</button>
+                    <button class="gto-pos-btn" data-pos="vs3bet">vs 3-Бет</button>
+                    <button class="gto-pos-btn" data-pos="defend">Защита BB</button>
+                </div>
+                <div class="gto-legend" id="gto-legend"></div>
+                <table class="gto-table" id="gto-table"></table>
+                <div class="gto-note">
+                    <strong>💡 Как читать:</strong> Строки/столбцы — ранги карт (A–2).<br>
+                    Диагональ — карманные пары. Выше диагонали — одномастные (s).<br>
+                    Ниже диагонали — разномастные (o).<br>
+                    Ваша текущая рука подсвечена белой рамкой.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameover-modal" class="modal hidden">
+        <div class="modal-content">
+            <h2 id="gameover-title">Игра окончена</h2>
+            <p id="gameover-text"></p>
+            <div class="gameover-stats" id="gameover-stats"></div>
+            <button id="restart-btn" class="start-btn">Играть снова</button>
+        </div>
+    </div>
+
+    <script src="js/cards.js"></script>
+    <script src="js/evaluator.js"></script>
+    <script src="js/bot.js"></script>
+    <script src="js/game.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/gto.js"></script>
+    <script src="js/main.js"></script>
+
+    <!-- Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('SW registered:', reg.scope))
+                    .catch(err => console.log('SW registration failed:', err));
+            });
+        }
+    </script>
+</body>
+</html>
